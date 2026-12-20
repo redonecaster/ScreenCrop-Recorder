@@ -29,30 +29,36 @@ class MainActivity : Activity() {
         root.addView(label("مسجل الشاشة", 30f))
         root.addView(label("ScreenCrop Recorder", 16f, 0xFF9CA3AF.toInt()))
         status = label("جاهز للتسجيل", 17f, 0xFF34D399.toInt())
-        val start = Button(this).apply {
+        root.addView(status)
+        root.addView(Button(this).apply {
             text = "بدء تسجيل الشاشة"
             setOnClickListener { startActivityForResult(projectionManager.createScreenCaptureIntent(), requestCode) }
-        }
-        val stop = Button(this).apply {
-            text = "إيقاف التسجيل"
-            setOnClickListener {
-                startService(Intent(this@MainActivity, RecordingService::class.java).setAction(RecordingService.ACTION_STOP))
-                status.text = "تم إرسال أمر الإيقاف"
-            }
-        }
-        val gallery = Button(this).apply {
+        })
+        root.addView(Button(this).apply {
+            text = "إيقاف مؤقت"
+            setOnClickListener { command(RecordingService.ACTION_PAUSE); status.text = "تم طلب الإيقاف المؤقت" }
+        })
+        root.addView(Button(this).apply {
+            text = "استئناف التسجيل"
+            setOnClickListener { command(RecordingService.ACTION_RESUME); status.text = "تم طلب الاستئناف" }
+        })
+        root.addView(Button(this).apply {
+            text = "إيقاف وحفظ الفيديو"
+            setOnClickListener { command(RecordingService.ACTION_STOP); status.text = "تم إرسال أمر الإيقاف" }
+        })
+        root.addView(Button(this).apply {
             text = "فتح الفيديوهات"
             setOnClickListener {
                 val intent = Intent(Intent.ACTION_VIEW).apply { type = "video/*" }
                 try { startActivity(intent) } catch (_: Exception) { Toast.makeText(this@MainActivity, "لا يوجد تطبيق لعرض الفيديوهات", Toast.LENGTH_SHORT).show() }
             }
-        }
-        root.addView(status)
-        root.addView(start)
-        root.addView(stop)
-        root.addView(gallery)
-        root.addView(label("ملاحظة: النسخة الحالية تسجل الشاشة كاملة. قصّ منطقة مستطيلة حقيقي غير مفعّل بعد.", 14f, 0xFFFBBF24.toInt()))
+        })
+        root.addView(label("تنبيه: هذه النسخة تسجل الشاشة كاملة. القصّ المستطيل الحقيقي لم يكتمل بعد.", 14f, 0xFFFBBF24.toInt()))
         setContentView(root)
+    }
+
+    private fun command(action: String) {
+        startService(Intent(this, RecordingService::class.java).setAction(action))
     }
 
     @Deprecated("Deprecated by Android; retained for broad device compatibility")
