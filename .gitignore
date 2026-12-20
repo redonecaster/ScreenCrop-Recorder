@@ -3,3 +3,8 @@
 local.properties
 .idea/
 *.iml
+
+# Release signing files - never commit these
+*.jks
+*.keystore
+keystore_base64.txt
