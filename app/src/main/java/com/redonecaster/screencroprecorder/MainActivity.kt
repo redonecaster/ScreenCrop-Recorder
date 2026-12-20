@@ -3,7 +3,9 @@ package com.redonecaster.screencroprecorder
 import android.app.Activity
 import android.content.Intent
 import android.media.projection.MediaProjectionManager
+import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import android.view.Gravity
 import android.widget.Button
 import android.widget.LinearLayout
@@ -32,19 +34,15 @@ class MainActivity : Activity() {
         root.addView(status)
         root.addView(Button(this).apply {
             text = "بدء تسجيل الشاشة"
-            setOnClickListener { startActivityForResult(projectionManager.createScreenCaptureIntent(), requestCode) }
-        })
-        root.addView(Button(this).apply {
-            text = "إيقاف مؤقت"
-            setOnClickListener { command(RecordingService.ACTION_PAUSE); status.text = "تم طلب الإيقاف المؤقت" }
-        })
-        root.addView(Button(this).apply {
-            text = "استئناف التسجيل"
-            setOnClickListener { command(RecordingService.ACTION_RESUME); status.text = "تم طلب الاستئناف" }
-        })
-        root.addView(Button(this).apply {
-            text = "إيقاف وحفظ الفيديو"
-            setOnClickListener { command(RecordingService.ACTION_STOP); status.text = "تم إرسال أمر الإيقاف" }
+            setOnClickListener {
+                if (!Settings.canDrawOverlays(this@MainActivity)) {
+                    status.text = "فعّل الظهور فوق التطبيقات ثم ارجع واضغط بدء التسجيل"
+                    val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))
+                    startActivity(intent)
+                } else {
+                    startActivityForResult(projectionManager.createScreenCaptureIntent(), requestCode)
+                }
+            }
         })
         root.addView(Button(this).apply {
             text = "فتح الفيديوهات"
@@ -53,12 +51,8 @@ class MainActivity : Activity() {
                 try { startActivity(intent) } catch (_: Exception) { Toast.makeText(this@MainActivity, "لا يوجد تطبيق لعرض الفيديوهات", Toast.LENGTH_SHORT).show() }
             }
         })
-        root.addView(label("تنبيه: هذه النسخة تسجل الشاشة كاملة. القصّ المستطيل الحقيقي لم يكتمل بعد.", 14f, 0xFFFBBF24.toInt()))
+        root.addView(label("بعد منح الإذن، سيظهر زر عائم قابل للسحب والتحريك على أي جانب من الشاشة. ملاحظة: تحديد منطقة التسجيل قيد التطوير.", 14f, 0xFFFBBF24.toInt()))
         setContentView(root)
-    }
-
-    private fun command(action: String) {
-        startService(Intent(this, RecordingService::class.java).setAction(action))
     }
 
     @Deprecated("Deprecated by Android; retained for broad device compatibility")
@@ -71,7 +65,7 @@ class MainActivity : Activity() {
                 putExtra(RecordingService.EXTRA_DATA, data)
             }
             startForegroundService(service)
-            status.text = "جاري التسجيل"
+            status.text = "جاري التسجيل — الزر العائم للتحكم"
         } else if (requestCode == this.requestCode) status.text = "تم إلغاء الإذن"
     }
 }
